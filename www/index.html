@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whisker Grid</title>
+<meta name="claude:search" content="Whisker Grid is a cozy cat logic puzzle game with 200 levels and a daily puzzle. You place one cat in every row, column and colored zone, and no two cats may touch, even diagonally. Later levels add yarn balls and fish number clues. You unlock new cats with stars. It is similar to Queens-style puzzles with a cat theme.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<style>
+:root{--bg:#eef2f8;--fg:#232136;--card:#fff;--acc:#3d5af1;
+--z0:#ffd8a8;--z1:#b8f0c8;--z2:#a5e3f5;--z3:#cdc4ff;--z4:#ffc9ec;--z5:#f6f2a0;--z6:#a9c4ff;--z7:#ffb3b3;--z8:#d5d9e0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14151d;--fg:#eceaf6;--card:#222431;--acc:#8fa2ff;
+--z0:#8a5a2b;--z1:#2f7a4b;--z2:#2f7f8a;--z3:#5a4f9a;--z4:#8a4f7a;--z5:#847f33;--z6:#3f5f9a;--z7:#9a4f4f;--z8:#5d6270}}
+:root[data-theme="dark"]{--bg:#14151d;--fg:#eceaf6;--card:#222431;--acc:#8fa2ff;
+--z0:#8a5a2b;--z1:#2f7a4b;--z2:#2f7f8a;--z3:#5a4f9a;--z4:#8a4f7a;--z5:#847f33;--z6:#3f5f9a;--z7:#9a4f4f;--z8:#5d6270}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:500 16px/1.4 "Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 12px;overflow-x:hidden}
+h1{margin:0;font-size:28px;font-weight:600}
+#bar,#tools{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#lvl{min-width:140px;text-align:center;font-size:18px}
+button{font:inherit;color:var(--fg);background:var(--card);border:2px solid var(--fg);border-radius:12px;padding:5px 12px;cursor:pointer}
+#tools button{font-size:14px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#board{--bs:min(92vw,54vh,460px);width:var(--bs);height:var(--bs);display:grid;border:3px solid var(--fg);border-radius:10px;overflow:hidden;touch-action:manipulation}
+.cell{position:relative;padding:0;margin:0;border:0 solid var(--fg);border-radius:0;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)/var(--n)*.55)}
+.cell:disabled{opacity:1;cursor:default}
+.cell i{position:absolute;top:2px;left:4px;font:600 .26em/1 "Fredoka",sans-serif;font-style:normal}
+.cell svg{display:block;width:76%;height:76%;pointer-events:none}
+.cell svg.paw{width:54%;height:54%;color:var(--fg);opacity:.5}
+.bad{box-shadow:inset 0 0 0 999px rgba(220,38,58,.8)}
+.p1{background-image:repeating-linear-gradient(45deg,#0003 0 2px,#0000 2px 8px)}
+.p2{background-image:radial-gradient(#0003 18%,#0000 20%);background-size:8px 8px}
+.p3{background-image:repeating-linear-gradient(0deg,#0003 0 2px,#0000 2px 8px)}
+.p4{background-image:repeating-linear-gradient(90deg,#0003 0 2px,#0000 2px 8px)}
+.p5{background-image:repeating-linear-gradient(-45deg,#0003 0 2px,#0000 2px 8px)}
+.p6{background-image:radial-gradient(#0003 40%,#0000 42%);background-size:14px 14px}
+.p7{background-image:linear-gradient(#0003 1px,#0000 1px),linear-gradient(90deg,#0003 1px,#0000 1px);background-size:8px 8px}
+.p8{background-image:repeating-linear-gradient(135deg,#0004 0 1px,#0000 1px 4px)}
+#how{max-width:440px;text-align:center;margin:0;font-size:13px;opacity:.8}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
+.modal[hidden]{display:none}
+.box{background:var(--bg);border:3px solid var(--fg);border-radius:18px;padding:20px 24px;text-align:center;width:min(90vw,340px);display:flex;flex-direction:column;gap:8px;align-items:center}
+.box h2{margin:0;font-size:24px}.box p{margin:0}
+#stars{font-size:34px;letter-spacing:4px}
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.ck{padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.ck svg{width:46px;height:46px}.ck.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.ck:disabled svg{filter:grayscale(1)}
+</style>
+</head>
+<body>
+<h1>Whisker Grid</h1>
+<div id="bar"><button id="prev" aria-label="Previous level">‹</button><span id="lvl"></span><button id="next" aria-label="Next level">›</button></div>
+<div id="board" role="grid" aria-label="Puzzle board"></div>
+<div id="tools"><button id="undo">Undo</button><button id="hint">Hint</button><button id="lab" aria-pressed="false">Zone letters</button><button id="reset">Restart</button><button id="cb">Cats</button><button id="dly">Daily Nap</button><button id="snd">Sound on</button></div>
+<p id="how">Tap once for a paw mark, twice for a cat. One cat in every row, column and color zone, and cats can’t touch, even diagonally. Yarn balls (from level 41) block a cell. A fish number (from level 91) says how many cats touch it.</p>
+<div id="win" class="modal" hidden><div class="box"><h2>Purrfect!</h2><div id="stars"></div><p id="sub"></p><p id="xtra"></p><button id="sh" hidden>Share result</button><button id="nx">Next level</button></div></div>
+<div id="cats" class="modal" hidden><div class="box"><h2 id="ct">Cats</h2><div class="cg" id="cg"></div><button id="cx">Close</button></div></div>
+<div id="ad" class="modal" hidden><div class="box"><h2>Ad break</h2><p>Placeholder ad slot. Real ads need the app version.</p><p id="adt">3</p></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const TOTAL=200,size=l=>l<=10?5:l<=40?6:l<=90?7:l<=160?8:9;
+const CATS=[['Tabby','#ffb347','#c76f1a','#3a2a1d'],['Shadow','#4a465a','#2c2838','#ffd84d'],['Snow','#ffffff','#cfd6e2','#3a2a1d'],['Smoky','#aeb6c4','#7d8798','#3a2a1d'],['Biscuit','#ffe4b5','#e6bd7a','#3a2a1d'],['Cocoa','#d8b99a','#8a5d3b','#2a5fa8'],['Sakura','#ffc4dd','#f08cb4','#3a2a1d'],['Mint','#b5ecd0','#6fc9a0','#3a2a1d']],TH=[0,6,15,30,50,75,105,140];
+const cat=(f,s,k)=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 27 L12 6 L28 16 Q32 15 36 16 L52 6 L55 27 Q59 35 55 44 Q49 58 32 58 Q15 58 9 44 Q5 35 9 27Z" fill="${f}" stroke="#3a2a1d" stroke-width="3" stroke-linejoin="round"/><path d="M15 14 L16.5 25 L25 19Z M49 14 L47.5 25 L39 19Z" fill="#ff9db0"/><path d="M32 20V26M26 21L27.5 26M38 21L36.5 26" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="22.5" cy="35" rx="4" ry="5" fill="${k}"/><ellipse cx="41.5" cy="35" rx="4" ry="5" fill="${k}"/><circle cx="23.8" cy="33" r="1.6" fill="#fff"/><circle cx="42.8" cy="33" r="1.6" fill="#fff"/><circle cx="16" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><circle cx="48" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><path d="M29 42H35L32 46Z" fill="#ff6f8e"/><path d="M32 46Q29.5 50.5 25.5 48.5M32 46Q34.5 50.5 38.5 48.5" fill="none" stroke="#3a2a1d" stroke-width="2.2" stroke-linecap="round"/><path d="M4 40L13 42M4 47L13 46M60 40L51 42M60 47L51 46" stroke="#3a2a1d" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const PAW='<svg class="paw" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M32 30 C23 30 15 41 18.5 49.5 C21.5 56 28 53 32 53 C36 53 42.5 56 45.5 49.5 C49 41 41 30 32 30Z"/><ellipse cx="13.5" cy="29" rx="5.2" ry="7" transform="rotate(-20 13.5 29)"/><ellipse cx="25" cy="17.5" rx="5.6" ry="7.6" transform="rotate(-8 25 17.5)"/><ellipse cx="39" cy="17.5" rx="5.6" ry="7.6" transform="rotate(8 39 17.5)"/><ellipse cx="50.5" cy="29" rx="5.2" ry="7" transform="rotate(20 50.5 29)"/></svg>';
+const YARN='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e85d8a" stroke="#3a2a1d" stroke-width="3"/><path d="M14 26Q32 38 50 22M12 38Q32 50 52 34M22 12Q34 30 24 52" fill="none" stroke="#ffd0df" stroke-width="3" stroke-linecap="round"/><path d="M48 50Q60 54 56 62" fill="none" stroke="#e85d8a" stroke-width="3" stroke-linecap="round"/></svg>';
+const fish=v=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 32Q26 10 44 32Q26 54 6 32ZM44 32L60 18V46Z" fill="#6fb8ff" stroke="#3a2a1d" stroke-width="3" stroke-linejoin="round"/><text x="25" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" stroke="#3a2a1d" stroke-width="3" paint-order="stroke" font-family="Fredoka,sans-serif">${v}</text></svg>`;
+function place(n,R){const q=[],u=new Set();
+ const go=r=>{if(r===n)return true;const cs=[...Array(n).keys()].sort(()=>R()-.5);
+  for(const c of cs){if(u.has(c)||(r&&Math.abs(c-q[r-1])<2))continue;q[r]=c;u.add(c);if(go(r+1))return true;u.delete(c)}return false};
+ return go(0)?q:null}
+function grow(n,q,R){let z=Array(n*n).fill(-1),f=[],left=n*n-n;
+ q.forEach((c,r)=>{z[r*n+c]=r;f.push(r*n+c)});
+ while(left){const i=f[Math.floor(R()*f.length)],r=(i/n)|0,c=i%n;
+  const nb=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&z[a*n+b]<0);
+  if(!nb.length){f=f.filter(x=>x!==i);continue}
+  const [a,b]=nb[Math.floor(R()*nb.length)];z[a*n+b]=z[i];f.push(a*n+b);left--}
+ const p=[...Array(n).keys()].sort(()=>R()-.5);return z.map(v=>p[v])}
+const tc=(n,q,i)=>q.filter((c,r)=>Math.abs(r-((i/n)|0))<2&&Math.abs(c-i%n)<2).length;
+function count(n,z,B){let k=0;const cu=new Set(),zu=new Set(),q=[];
+ const go=(r,p)=>{if(k>1)return;
+  if(r===n){for(const[i,v]of B.t)if(tc(n,q,i)!==v)return;k++;return}
+  for(let c=0;c<n;c++){if(cu.has(c)||(p>=0&&Math.abs(c-p)<2))continue;const i=r*n+c,zz=z[i];if(zu.has(zz)||B.y.has(i)||B.t.has(i))continue;
+   cu.add(c);zu.add(zz);q[r]=c;go(r+1,c);cu.delete(c);zu.delete(zz)}};
+ go(0,-1);return k}
+function gen(l,d){const n=d?7:size(l),R=rng(d||l*7919+13),F=d||l>=41,ny=d?2:l>=41?Math.min(5,1+((l-41)/30|0)):0,nt=d?2:l>=91?Math.min(4,2+((l-91)/35|0)):0;
+ for(;;){const q=place(n,R);if(!q)continue;const z=grow(n,q,R),B={y:new Set(),t:new Map()},so=new Set(q.map((c,r)=>r*n+c));
+  const fr=()=>{for(let t=0;t<99;t++){const i=Math.floor(R()*n*n);if(!so.has(i)&&!B.y.has(i)&&!B.t.has(i))return i}return-1},
+  ay=()=>{const i=fr();if(i>=0)B.y.add(i)},at=()=>{const i=fr();if(i>=0)B.t.set(i,tc(n,q,i))};
+  for(let k=0;k<ny;k++)ay();for(let k=0;k<nt;k++)at();
+  for(let k=0;F&&k<8&&count(n,z,B)>1;k++)nt&&R()<.5?at():ay();
+  if(count(n,z,B)===1)return{n,z,sol:q,B}}}
+let S={u:1,s:{},c:0,st:0,ld:'',mu:0};try{Object.assign(S,JSON.parse(localStorage.getItem('wg2')))}catch(e){}
+const sv=()=>{try{localStorage.setItem('wg2',JSON.stringify(S))}catch(e){}};
+const ts=()=>Object.values(S.s).reduce((a,b)=>a+b,0),ds=o=>{const d=new Date(Date.now()-o*864e5);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')},td=()=>ds(0);
+const sk=()=>S.ld===td()||S.ld===ds(1)?S.st:0;
+let L=Math.min(S.u,TOTAL),P,m,hist,mist,hint,done,lab=false,rs=2,dm=0,AC,lastAd=Date.now(),adN=0;
+function snd(f,d=.12){if(S.mu)return;try{const a=AC||(AC=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.stop(a.currentTime+d)}catch(e){}}
+function start(l,keep){if(!dm)L=l;P=dm?gen(0,+td()):gen(L);m=Array(P.n*P.n).fill(0);hist=[];mist=0;hint=0;done=false;if(!keep)rs=2;$('#win').hidden=true;draw()}
+const nbc=i=>{const n=P.n,r=(i/n)|0,c=i%n;let k=0;m.forEach((v,j)=>v===2&&Math.abs(((j/n)|0)-r)<2&&Math.abs(j%n-c)<2&&k++);return k};
+function bad(){const n=P.n,cats=[],s=new Set();m.forEach((v,i)=>v===2&&cats.push(i));
+ for(let a=0;a<cats.length;a++)for(let b=a+1;b<cats.length;b++){const i=cats[a],j=cats[b],r1=(i/n)|0,c1=i%n,r2=(j/n)|0,c2=j%n;
+  if(r1===r2||c1===c2||P.z[i]===P.z[j]||(Math.abs(r1-r2)<2&&Math.abs(c1-c2)<2)){s.add(i);s.add(j)}}
+ for(const[i,v]of P.B.t)if(nbc(i)>v)s.add(i);
+ return{s,k:cats.length}}
+function draw(){const n=P.n,{s,k}=bad(),g=$('#board'),C=CATS[S.c],me=cat(C[1],C[2],C[3]);
+ g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;g.innerHTML='';
+ for(let i=0;i<n*n;i++){const r=(i/n)|0,c=i%n,z=P.z[i],y=P.B.y.has(i),t=P.B.t.get(i),b=document.createElement('button');
+  b.className='cell p'+z+(s.has(i)?' bad':'');b.style.setProperty('--n',n);b.style.backgroundColor=`var(--z${z})`;b.disabled=y||t!==undefined;
+  const d=(rr,cc)=>rr<0||cc<0||rr>=n||cc>=n||P.z[rr*n+cc]!==z?3:1;
+  b.style.borderWidth=`${d(r-1,c)}px ${d(r,c+1)}px ${d(r+1,c)}px ${d(r,c-1)}px`;
+  b.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, zone ${'ABCDEFGHI'[z]}, ${y?'yarn ball':t!==undefined?'fish clue '+t:['empty','paw mark','cat'][m[i]]}`);
+  b.innerHTML=(lab?`<i>${'ABCDEFGHI'[z]}</i>`:'')+(y?YARN:t!==undefined?fish(t):['',PAW,me][m[i]]);
+  b.onclick=()=>tap(i);g.appendChild(b)}
+ $('#lvl').textContent=dm?'Daily Nap · 7×7':'Level '+L+' of '+TOTAL+' · '+n+'×'+n;
+ $('#prev').style.display=$('#next').style.display=dm?'none':'';$('#prev').disabled=L<=1;$('#next').disabled=L>=S.u||L>=TOTAL;
+ $('#reset').textContent='Restart ('+rs+')';$('#reset').disabled=rs<1;$('#dly').textContent=dm?'Back to levels':'Daily Nap'+(sk()?' 🔥'+sk():'');$('#snd').textContent=S.mu?'Sound off':'Sound on';
+ if(!done&&k===n&&!s.size&&[...P.B.t].every(([i,v])=>nbc(i)===v)){done=true;win()}}
+function tap(i){if(done)return;hist.push(m.slice());m[i]=(m[i]+1)%3;
+ if(m[i]===2){navigator.vibrate&&navigator.vibrate(15);snd(520);if(bad().s.has(i))mist++}else snd(330,.06);draw()}
+let shareTxt='';
+function win(){const st=mist===0&&hint===0?3:mist<=2?2:1,b4=ts(),sS='★'.repeat(st)+'☆'.repeat(3-st);let x='';
+ if(dm){const t=td();if(S.ld!==t){S.st=S.ld===ds(1)?S.st+1:1;S.ld=t}x='🔥 '+S.st+' day streak';shareTxt=`Whisker Grid Daily ${t}\n${sS}\n🔥 ${S.st} day streak`}
+ else{S.s[L]=Math.max(S.s[L]||0,st);if(L>=S.u)S.u=Math.min(TOTAL,L+1);const i=TH.findIndex(v=>v>b4&&v<=ts());if(i>=0)x='New cat unlocked: '+CATS[i][0]+'!';if(L===TOTAL)x='You finished all '+TOTAL+' levels!'}
+ sv();$('#stars').textContent=sS;$('#sub').textContent=`${mist} mistake${mist===1?'':'s'}, ${hint} hint${hint===1?'':'s'}`;$('#xtra').textContent=x;
+ $('#sh').hidden=!dm;$('#sh').textContent='Share result';$('#nx').textContent=dm?'Back to levels':L>=TOTAL?'Play again':'Next level';
+ snd(660,.15);setTimeout(()=>snd(880,.2),160);setTimeout(()=>{$('#win').hidden=false;$('#nx').focus()},350)}
+function adGate(cb){if(L<11||adN>=6||Date.now()-lastAd<12e4)return cb();adN++;let t=3;$('#win').hidden=true;$('#ad').hidden=false;$('#adt').textContent=t;
+ const h=setInterval(()=>{$('#adt').textContent=--t;if(t<1){clearInterval(h);$('#ad').hidden=true;lastAd=Date.now();cb()}},1000)}
+$('#undo').onclick=()=>{if(hist.length&&!done){m=hist.pop();draw()}};
+$('#hint').onclick=()=>{if(done)return;const n=P.n;for(let r=0;r<n;r++){const i=r*n+P.sol[r];if(m[i]!==2){hist.push(m.slice());m[i]=2;hint++;return draw()}}};
+$('#lab').onclick=e=>{lab=!lab;e.currentTarget.setAttribute('aria-pressed',lab);draw()};
+$('#reset').onclick=()=>{if(rs>0&&!done){rs--;start(L,1)}};
+$('#prev').onclick=()=>start(L-1);$('#next').onclick=()=>start(L+1);
+$('#nx').onclick=()=>{if(dm){dm=0;start(Math.min(S.u,TOTAL))}else if(L>=TOTAL)start(1);else adGate(()=>start(L+1))};
+$('#dly').onclick=()=>{dm=dm?0:1;start(Math.min(S.u,TOTAL))};
+$('#snd').onclick=()=>{S.mu=S.mu?0:1;sv();draw()};
+$('#sh').onclick=async()=>{try{if(navigator.share)await navigator.share({text:shareTxt});else{await navigator.clipboard.writeText(shareTxt);$('#sh').textContent='Copied!'}}catch(e){}};
+$('#cb').onclick=()=>{const g=$('#cg');g.innerHTML='';$('#ct').textContent='Cats · ★ '+ts();
+ CATS.forEach((c,i)=>{const o=ts()>=TH[i],b=document.createElement('button');b.className='ck'+(i===S.c?' sel':'');b.disabled=!o;b.innerHTML=cat(c[1],c[2],c[3])+'<small>'+(o?c[0]:'★ '+TH[i])+'</small>';
+  b.onclick=()=>{S.c=i;sv();$('#cats').hidden=true;draw()};g.appendChild(b)});$('#cats').hidden=false};
+$('#cx').onclick=()=>$('#cats').hidden=true;
+start(L);
+</script>
+</body>
+</html>
