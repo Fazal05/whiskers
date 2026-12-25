@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>var VER=2;try{var o=JSON.parse(localStorage.getItem('wg-ota')||'null');if(!window.__ota&&o&&o.v>VER){if(localStorage.getItem('wg-boot')==='1'){localStorage.removeItem('wg-ota')}else{localStorage.setItem('wg-boot','1');window.__ota=1;document.open();document.write(o.html);document.close()}}}catch(e){}</script>
 <title>Whisker Grid</title>
 <meta name="claude:search" content="Whisker Grid is a cozy cat logic puzzle game with 200 levels and a daily puzzle. You place one cat in every row, column and colored zone, and no two cats may touch, even diagonally. Later levels add yarn balls and fish number clues. You unlock new cats with stars. It is similar to Queens-style puzzles with a cat theme.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,6 +41,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .p7{background-image:linear-gradient(#0003 1px,#0000 1px),linear-gradient(90deg,#0003 1px,#0000 1px);background-size:8px 8px}
 .p8{background-image:repeating-linear-gradient(135deg,#0004 0 1px,#0000 1px 4px)}
 #how{max-width:440px;text-align:center;margin:0;font-size:13px;opacity:.8}
+#upd{position:fixed;top:0;left:0;right:0;z-index:9;background:var(--acc);color:var(--bg);display:flex;gap:10px;justify-content:center;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px;font-size:14px}
+#upd[hidden]{display:none}
+#upd button{background:var(--bg);color:var(--fg);border-color:var(--bg);padding:3px 10px}
 .modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
 .modal[hidden]{display:none}
 .box{background:var(--bg);border:3px solid var(--fg);border-radius:18px;padding:20px 24px;text-align:center;width:min(90vw,340px);display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -47,7 +51,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #stars{font-size:34px;letter-spacing:4px}
 .cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
 .ck{padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
-.ck svg{width:46px;height:46px}.ck.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.ck:disabled svg{filter:grayscale(1)}
+.ck{position:relative}.ck svg{width:46px;height:46px}.ck.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.ck:disabled{opacity:1;cursor:default}.lk{position:absolute;top:2px;right:3px;font-size:13px;line-height:1}
 </style>
 </head>
 <body>
@@ -56,15 +60,25 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div id="board" role="grid" aria-label="Puzzle board"></div>
 <div id="tools"><button id="undo">Undo</button><button id="hint">Hint</button><button id="lab" aria-pressed="false">Zone letters</button><button id="reset">Restart</button><button id="cb">Cats</button><button id="dly">Daily Nap</button><button id="snd">Sound on</button></div>
 <p id="how">Tap once for a paw mark, twice for a cat. One cat in every row, column and color zone, and cats can’t touch, even diagonally. Yarn balls (from level 41) block a cell. A fish number (from level 91) says how many cats touch it.</p>
+<div id="upd" hidden><span>New version available!</span><button id="ub">Update</button><button id="ul">Later</button></div>
 <div id="win" class="modal" hidden><div class="box"><h2>Purrfect!</h2><div id="stars"></div><p id="sub"></p><p id="xtra"></p><button id="sh" hidden>Share result</button><button id="nx">Next level</button></div></div>
 <div id="cats" class="modal" hidden><div class="box"><h2 id="ct">Cats</h2><div class="cg" id="cg"></div><button id="cx">Close</button></div></div>
 <div id="ad" class="modal" hidden><div class="box"><h2>Ad break</h2><p>Placeholder ad slot. Real ads need the app version.</p><p id="adt">3</p></div></div>
-<script>
+<script id="game">
+(()=>{if(document.currentScript!==document.getElementById('game'))return;
 const $=s=>document.querySelector(s);
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const TOTAL=200,size=l=>l<=10?5:l<=40?6:l<=90?7:l<=160?8:9;
-const CATS=[['Tabby','#ffb347','#c76f1a','#3a2a1d'],['Shadow','#4a465a','#2c2838','#ffd84d'],['Snow','#ffffff','#cfd6e2','#3a2a1d'],['Smoky','#aeb6c4','#7d8798','#3a2a1d'],['Biscuit','#ffe4b5','#e6bd7a','#3a2a1d'],['Cocoa','#d8b99a','#8a5d3b','#2a5fa8'],['Sakura','#ffc4dd','#f08cb4','#3a2a1d'],['Mint','#b5ecd0','#6fc9a0','#3a2a1d']],TH=[0,6,15,30,50,75,105,140];
-const cat=(f,s,k)=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 27 L12 6 L28 16 Q32 15 36 16 L52 6 L55 27 Q59 35 55 44 Q49 58 32 58 Q15 58 9 44 Q5 35 9 27Z" fill="${f}" stroke="#3a2a1d" stroke-width="3" stroke-linejoin="round"/><path d="M15 14 L16.5 25 L25 19Z M49 14 L47.5 25 L39 19Z" fill="#ff9db0"/><path d="M32 20V26M26 21L27.5 26M38 21L36.5 26" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="22.5" cy="35" rx="4" ry="5" fill="${k}"/><ellipse cx="41.5" cy="35" rx="4" ry="5" fill="${k}"/><circle cx="23.8" cy="33" r="1.6" fill="#fff"/><circle cx="42.8" cy="33" r="1.6" fill="#fff"/><circle cx="16" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><circle cx="48" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><path d="M29 42H35L32 46Z" fill="#ff6f8e"/><path d="M32 46Q29.5 50.5 25.5 48.5M32 46Q34.5 50.5 38.5 48.5" fill="none" stroke="#3a2a1d" stroke-width="2.2" stroke-linecap="round"/><path d="M4 40L13 42M4 47L13 46M60 40L51 42M60 47L51 46" stroke="#3a2a1d" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const ph=c=>'<path d="M7 33Q32 -14 57 33" fill="none" stroke="#3a2a1d" stroke-width="4.5" stroke-linecap="round"/><rect x="2" y="29" width="9" height="15" rx="4" fill="'+c+'" stroke="#3a2a1d" stroke-width="2.4"/><rect x="53" y="29" width="9" height="15" rx="4" fill="'+c+'" stroke="#3a2a1d" stroke-width="2.4"/>';
+const ACC={sun:'<rect x="13" y="29" width="16" height="11" rx="5" fill="#1b1f3a" stroke="#fff" stroke-width="2"/><rect x="35" y="29" width="16" height="11" rx="5" fill="#1b1f3a" stroke="#fff" stroke-width="2"/><path d="M29 33H35" stroke="#fff" stroke-width="2.4"/><path d="M16 32L20 31M38 32L42 31" stroke="#7fd4ff" stroke-width="2" stroke-linecap="round"/>',
+party:'<path d="M23 17L32 0L41 17Z" fill="#ff6fa5" stroke="#3a2a1d" stroke-width="2.4" stroke-linejoin="round"/><path d="M26 12H38M24.5 15.5H39.5" stroke="#fff" stroke-width="2"/><circle cx="32" cy="2.5" r="3.2" fill="#ffe066" stroke="#3a2a1d" stroke-width="1.6"/>',
+phones:ph('#ff5d6c'),
+bow:'<path d="M32 59.5L22 54.5V63.5Z M32 59.5L42 54.5V63.5Z" fill="#4d7cff" stroke="#3a2a1d" stroke-width="2" stroke-linejoin="round"/><rect x="29.5" y="56.5" width="5" height="6" rx="1.5" fill="#2f5bd6" stroke="#3a2a1d" stroke-width="1.6"/>',
+beret:'<ellipse cx="32" cy="13" rx="13" ry="5.5" transform="rotate(-12 32 13)" fill="#e34f6b" stroke="#3a2a1d" stroke-width="2.4"/><circle cx="30" cy="7.5" r="2.2" fill="#e34f6b" stroke="#3a2a1d" stroke-width="1.6"/>',
+ribbon:'<path d="M46 13L35 7V19Z M46 13L57 7V19Z" fill="#7c5cff" stroke="#3a2a1d" stroke-width="2.2" stroke-linejoin="round"/><circle cx="46" cy="13" r="3" fill="#a994ff" stroke="#3a2a1d" stroke-width="1.8"/>',
+headset:ph('#3b82f6')+'<path d="M57 42Q56 54 43 52" fill="none" stroke="#3a2a1d" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="52" r="3" fill="#3a2a1d"/>'};
+const CATS=[['Tabby','#ffffff','#cfd6e2','#3a2a1d'],['Shadow','#4a465a','#2c2838','#ffd84d',ACC.sun],['Ginger','#ffb347','#c76f1a','#3a2a1d',ACC.party],['Smoky','#aeb6c4','#7d8798','#3a2a1d',ACC.phones],['Biscuit','#ffe4b5','#e6bd7a','#3a2a1d',ACC.bow],['Cocoa','#d8b99a','#8a5d3b','#2a5fa8',ACC.beret],['Sakura','#ffc4dd','#f08cb4','#3a2a1d',ACC.ribbon],['Mint','#b5ecd0','#6fc9a0','#3a2a1d',ACC.headset]],TH=[0,6,15,30,50,75,105,140];
+const cat=(f,s,k,a)=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 27 L12 6 L28 16 Q32 15 36 16 L52 6 L55 27 Q59 35 55 44 Q49 58 32 58 Q15 58 9 44 Q5 35 9 27Z" fill="${f}" stroke="#3a2a1d" stroke-width="3" stroke-linejoin="round"/><path d="M15 14 L16.5 25 L25 19Z M49 14 L47.5 25 L39 19Z" fill="#ff9db0"/><path d="M32 20V26M26 21L27.5 26M38 21L36.5 26" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="22.5" cy="35" rx="4" ry="5" fill="${k}"/><ellipse cx="41.5" cy="35" rx="4" ry="5" fill="${k}"/><circle cx="23.8" cy="33" r="1.6" fill="#fff"/><circle cx="42.8" cy="33" r="1.6" fill="#fff"/><circle cx="16" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><circle cx="48" cy="43" r="4" fill="#ff8aa0" opacity=".55"/><path d="M29 42H35L32 46Z" fill="#ff6f8e"/><path d="M32 46Q29.5 50.5 25.5 48.5M32 46Q34.5 50.5 38.5 48.5" fill="none" stroke="#3a2a1d" stroke-width="2.2" stroke-linecap="round"/><path d="M4 40L13 42M4 47L13 46M60 40L51 42M60 47L51 46" stroke="#3a2a1d" stroke-width="1.8" stroke-linecap="round"/>${a||''}</svg>`;
 const PAW='<svg class="paw" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M32 30 C23 30 15 41 18.5 49.5 C21.5 56 28 53 32 53 C36 53 42.5 56 45.5 49.5 C49 41 41 30 32 30Z"/><ellipse cx="13.5" cy="29" rx="5.2" ry="7" transform="rotate(-20 13.5 29)"/><ellipse cx="25" cy="17.5" rx="5.6" ry="7.6" transform="rotate(-8 25 17.5)"/><ellipse cx="39" cy="17.5" rx="5.6" ry="7.6" transform="rotate(8 39 17.5)"/><ellipse cx="50.5" cy="29" rx="5.2" ry="7" transform="rotate(20 50.5 29)"/></svg>';
 const YARN='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e85d8a" stroke="#3a2a1d" stroke-width="3"/><path d="M14 26Q32 38 50 22M12 38Q32 50 52 34M22 12Q34 30 24 52" fill="none" stroke="#ffd0df" stroke-width="3" stroke-linecap="round"/><path d="M48 50Q60 54 56 62" fill="none" stroke="#e85d8a" stroke-width="3" stroke-linecap="round"/></svg>';
 const fish=v=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 32Q26 10 44 32Q26 54 6 32ZM44 32L60 18V46Z" fill="#6fb8ff" stroke="#3a2a1d" stroke-width="3" stroke-linejoin="round"/><text x="25" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" stroke="#3a2a1d" stroke-width="3" paint-order="stroke" font-family="Fredoka,sans-serif">${v}</text></svg>`;
@@ -106,7 +120,7 @@ function bad(){const n=P.n,cats=[],s=new Set();m.forEach((v,i)=>v===2&&cats.push
   if(r1===r2||c1===c2||P.z[i]===P.z[j]||(Math.abs(r1-r2)<2&&Math.abs(c1-c2)<2)){s.add(i);s.add(j)}}
  for(const[i,v]of P.B.t)if(nbc(i)>v)s.add(i);
  return{s,k:cats.length}}
-function draw(){const n=P.n,{s,k}=bad(),g=$('#board'),C=CATS[S.c],me=cat(C[1],C[2],C[3]);
+function draw(){const n=P.n,{s,k}=bad(),g=$('#board'),C=CATS[S.c],me=cat(C[1],C[2],C[3],C[4]);
  g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;g.innerHTML='';
  for(let i=0;i<n*n;i++){const r=(i/n)|0,c=i%n,z=P.z[i],y=P.B.y.has(i),t=P.B.t.get(i),b=document.createElement('button');
   b.className='cell p'+z+(s.has(i)?' bad':'');b.style.setProperty('--n',n);b.style.backgroundColor=`var(--z${z})`;b.disabled=y||t!==undefined;
@@ -140,10 +154,15 @@ $('#dly').onclick=()=>{dm=dm?0:1;start(Math.min(S.u,TOTAL))};
 $('#snd').onclick=()=>{S.mu=S.mu?0:1;sv();draw()};
 $('#sh').onclick=async()=>{try{if(navigator.share)await navigator.share({text:shareTxt});else{await navigator.clipboard.writeText(shareTxt);$('#sh').textContent='Copied!'}}catch(e){}};
 $('#cb').onclick=()=>{const g=$('#cg');g.innerHTML='';$('#ct').textContent='Cats · ★ '+ts();
- CATS.forEach((c,i)=>{const o=ts()>=TH[i],b=document.createElement('button');b.className='ck'+(i===S.c?' sel':'');b.disabled=!o;b.innerHTML=cat(c[1],c[2],c[3])+'<small>'+(o?c[0]:'★ '+TH[i])+'</small>';
+ CATS.forEach((c,i)=>{const o=ts()>=TH[i],b=document.createElement('button');b.className='ck'+(i===S.c?' sel':'');b.disabled=!o;b.innerHTML=(o?'':'<span class="lk">🔒</span>')+cat(c[1],c[2],c[3],c[4])+'<small>'+(o?c[0]:'★ '+TH[i])+'</small>';
   b.onclick=()=>{S.c=i;sv();$('#cats').hidden=true;draw()};g.appendChild(b)});$('#cats').hidden=false};
 $('#cx').onclick=()=>$('#cats').hidden=true;
-start(L);
+const UPD='https://raw.githubusercontent.com/Fazal05/whiskers/main/www/';
+async function chk(){try{const j=await(await fetch(UPD+'version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.version>VER){$('#upd').dataset.v=j.version;$('#upd').hidden=false}}catch(e){}}
+$('#ul').onclick=()=>$('#upd').hidden=true;
+$('#ub').onclick=async()=>{const b=$('#ub');b.textContent='Updating…';try{const v=+$('#upd').dataset.v,h=await(await fetch(UPD+'index.html?t='+Date.now(),{cache:'no-store'})).text();if(!h.includes('var VER='+v+';'))throw 0;localStorage.setItem('wg-ota',JSON.stringify({v,html:h}));location.reload()}catch(e){b.textContent='Failed, try later'}};
+start(L);try{localStorage.removeItem('wg-boot')}catch(e){}chk();
+})();
 </script>
 </body>
 </html>
